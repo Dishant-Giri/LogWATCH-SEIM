@@ -1,0 +1,114 @@
+{% if error %}
+<div class="mb-6 border border-red-300 bg-red-50 text-red-900 rounded-sm p-4 text-sm" role="alert">
+  <p class="font-semibold">Database unavailable</p>
+  <p class="mt-1">{{ error }}</p>
+  <p class="mt-1">Set the LOGWATCH_DB environment variable to the path of siem_core.db and reload.</p>
+</div>
+{% endif %}
+
+{% if summary %}
+<section class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-6" aria-label="Summary">
+  {% set cards = [
+    ('Log records', '{:,}'.format(summary.total_logs)),
+    ('Total alerts', '{:,}'.format(summary.total_alerts)),
+    ('Open alerts', '{:,}'.format(summary.open_alerts)),
+    ('Hosts scored', '{:,}'.format(summary.monitored_hosts)),
+    ('High or critical hosts', '{:,}'.format(summary.high_risk_hosts)) ] %}
+  {% for label, value in cards %}
+  <div class="bg-white border border-slate-300 rounded-sm p-4">
+    <p class="text-sm text-slate-600">{{ label }}</p>
+    <p class="text-2xl font-semibold mt-1">{{ value }}</p>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="lg:col-span-2 bg-white border border-slate-300 rounded-sm" aria-labelledby="feed-h">
+    <div class="px-4 py-3 border-b border-slate-300 flex items-center justify-between gap-3">
+      <h2 id="feed-h" class="font-semibold">Threat alerts feed</h2>
+      <p id="refresh-status" class="text-xs text-slate-500">Updated {{ now }}. Refreshes every {{ refresh_seconds }} seconds.</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-slate-600">
+          <tr><th class="px-4 py-2 font-medium">Time</th><th class="px-4 py-2 font-medium">Host</th>
+              <th class="px-4 py-2 font-medium">Severity</th><th class="px-4 py-2 font-medium">Alert</th>
+              <th class="px-4 py-2 font-medium">Source IP</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          {% for a in alerts %}
+          <tr>
+            <td class="px-4 py-2 font-mono text-xs whitespace-nowrap">{{ a.timestamp or 'n/a' }}</td>
+            <td class="px-4 py-2">{{ a.host or 'n/a' }}</td>
+            <td class="px-4 py-2"><span class="inline-block px-2 py-0.5 text-xs font-medium rounded-sm {{ a.severity|sev_class }}">{{ (a.severity or 'unrated')|capitalize }}</span></td>
+            <td class="px-4 py-2">
+              {{ a.alert_type or 'n/a' }}
+              {% if a.description %}<span class="block text-xs text-slate-500">{{ a.description }}</span>{% endif %}
+            </td>
+            <td class="px-4 py-2 font-mono text-xs">{{ a.src_ip or 'n/a' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="px-4 py-6 text-slate-500">No alerts recorded in the database.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="bg-white border border-slate-300 rounded-sm" aria-labelledby="host-h">
+    <div class="px-4 py-3 border-b border-slate-300"><h2 id="host-h" class="font-semibold">Affected host risk levels</h2></div>
+    <ul class="divide-y divide-slate-200">
+      {% for h in hosts %}
+      <li class="px-4 py-3">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-medium break-all">{{ h.host }}</span>
+          <span class="inline-block px-2 py-0.5 text-xs font-medium rounded-sm {{ h.risk_level|sev_class }}">{{ h.risk_level|capitalize }}</span>
+        </div>
+        {% if h.risk_score is not none %}
+        <div class="mt-2 flex items-center gap-3">
+          <div class="flex-1 h-2 bg-slate-200 rounded-sm" role="img" aria-label="Risk score {{ h.risk_score }} of 100">
+            <div class="h-2 rounded-sm {{ h.risk_level|sev_class }}" style="width: {{ [[h.risk_score|float, 0]|max, 100]|min }}%"></div>
+          </div>
+          <span class="text-xs font-mono text-slate-600">{{ h.risk_score }}</span>
+        </div>
+        {% endif %}
+      </li>
+      {% else %}
+      <li class="px-4 py-6 text-sm text-slate-500">No host risk scores recorded.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="mt-6 bg-white border border-slate-300 rounded-sm" aria-labelledby="ioc-h">
+  <div class="px-4 py-3 border-b border-slate-300 flex flex-wrap items-center justify-between gap-3">
+    <h2 id="ioc-h" class="font-semibold">Recent IOC detections</h2>
+    <p class="text-sm text-slate-600">
+      {% for label, n in ioc_counts.items() %}{{ label }}: <span class="font-semibold">{{ n }}</span>{% if not loop.last %}. {% endif %}{% endfor %}
+    </p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead class="bg-slate-50 text-left text-slate-600">
+        <tr><th class="px-4 py-2 font-medium">Time</th><th class="px-4 py-2 font-medium">Indicator</th>
+            <th class="px-4 py-2 font-medium">Host</th><th class="px-4 py-2 font-medium">Source IP</th>
+            <th class="px-4 py-2 font-medium">User</th><th class="px-4 py-2 font-medium">Severity</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        {% for a in iocs %}
+        <tr>
+          <td class="px-4 py-2 font-mono text-xs whitespace-nowrap">{{ a.timestamp or 'n/a' }}</td>
+          <td class="px-4 py-2">{{ a.ioc_type or a.alert_type or 'n/a' }}</td>
+          <td class="px-4 py-2">{{ a.host or 'n/a' }}</td>
+          <td class="px-4 py-2 font-mono text-xs">{{ a.src_ip or 'n/a' }}</td>
+          <td class="px-4 py-2">{{ a.username or 'n/a' }}</td>
+          <td class="px-4 py-2"><span class="inline-block px-2 py-0.5 text-xs font-medium rounded-sm {{ a.severity|sev_class }}">{{ (a.severity or 'unrated')|capitalize }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="px-4 py-6 text-slate-500">No brute-force or privilege escalation detections recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

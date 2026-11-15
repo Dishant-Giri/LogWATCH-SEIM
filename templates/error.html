@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} | LogWatch-SIEM{% endblock %}
+{% block content %}
+<section class="bg-white border border-slate-300 rounded-sm p-8 max-w-xl mx-auto">
+  <h1 class="text-2xl font-semibold">Error {{ code }}</h1>
+  <p class="mt-3 text-slate-700">{{ message }}</p>
+  <a href="{{ url_for('dashboard') }}" class="inline-block mt-5 bg-sky-800 hover:bg-sky-900 text-white text-sm font-medium px-5 py-2 rounded-sm">Return to dashboard</a>
+</section>
+{% endblock %}

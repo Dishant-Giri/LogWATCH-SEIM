@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy | LogWatch-SIEM{% endblock %}
+{% block content %}
+<article class="bg-white border border-slate-300 rounded-sm p-6 sm:p-8 max-w-3xl mx-auto leading-relaxed">
+  <h1 class="text-2xl font-semibold">Privacy Policy</h1>
+  <p class="text-sm text-slate-500 mt-1">Last updated: {{ legal_updated }}</p>
+
+  <p class="mt-5">This policy describes how LogWatch-SIEM, operated by {{ org }} (the "Operator"), handles information when you use this dashboard and its incident reporting feature.</p>
+
+  <h2 class="text-lg font-semibold mt-6">1. Information processed</h2>
+  <p class="mt-2">The dashboard displays data already stored in the Operator's SIEM core database. This data is collected from monitored endpoints and may include:</p>
+  <ul class="list-disc pl-6 mt-2 space-y-1">
+    <li>Log messages, event types, severities and timestamps.</li>
+    <li>Hostnames and host risk scores.</li>
+    <li>Source IP addresses and user account names that appear in authentication and system events.</li>
+    <li>Alerts and indicators of compromise derived from the above.</li>
+  </ul>
+  <p class="mt-2">Some of this data can identify individuals. The Operator is responsible for having a lawful basis for collecting it and for informing the people whose endpoints are monitored.</p>
+
+  <h2 class="text-lg font-semibold mt-6">2. Dashboard visitors</h2>
+  <p class="mt-2">The dashboard does not set advertising or analytics cookies and does not embed third-party trackers. The web server may record standard access log entries (IP address, request path, status code and timestamp) for security and troubleshooting. If HTTP Basic authentication is enabled, the supplied username is also included in access logs.</p>
+  <p class="mt-2">To render pages, your browser loads the Tailwind CSS script from cdn.tailwindcss.com and fonts from Google Fonts. Those providers receive your IP address and browser details under their own policies. An Operator who needs to avoid this can self-host those assets.</p>
+
+  <h2 class="text-lg font-semibold mt-6">3. Purpose of processing</h2>
+  <p class="mt-2">Data is used to detect, investigate and document security incidents, to assess host risk, and to produce incident reports. It is not sold or used for advertising.</p>
+
+  <h2 class="text-lg font-semibold mt-6">4. Incident reports</h2>
+  <p class="mt-2">PDF reports are generated on request from current database contents and are delivered directly to the requesting browser. The application does not store generated reports on the server. Downloaded reports may contain personal data and should be handled and retained according to your organisation's policies.</p>
+
+  <h2 class="text-lg font-semibold mt-6">5. Access and sharing</h2>
+  <p class="mt-2">Data is shown only to people who can reach this dashboard. The Operator should restrict access using authentication and network controls. Data is not shared with third parties except where the Operator is legally required to do so or where it is needed to respond to a security incident.</p>
+
+  <h2 class="text-lg font-semibold mt-6">6. Retention and security</h2>
+  <p class="mt-2">Retention of logs, alerts and risk scores is determined by the Operator's database retention settings. The dashboard opens the database in read-only mode and cannot alter or delete ingested records. The Operator should serve the dashboard over HTTPS and apply access controls appropriate to the sensitivity of the data.</p>
+
+  <h2 class="text-lg font-semibold mt-6">7. Your rights</h2>
+  <p class="mt-2">Depending on your jurisdiction, you may have rights to access, correct, delete or restrict the use of personal data held about you, and to object to its processing. To make a request, contact the Operator at the address below. The Operator may need to retain certain records where required for security or legal reasons.</p>
+
+  <h2 class="text-lg font-semibold mt-6">8. Changes to this policy</h2>
+  <p class="mt-2">This policy may be updated. The date at the top of the page shows the latest revision.</p>
+
+  <h2 class="text-lg font-semibold mt-6">9. Contact</h2>
+  <p class="mt-2">Privacy questions and requests: <a class="text-sky-800 underline" href="mailto:{{ contact }}">{{ contact }}</a></p>
+</article>
+{% endblock %}

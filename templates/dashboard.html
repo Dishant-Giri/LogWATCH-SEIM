@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | LogWatch-SIEM{% endblock %}
+{% block content %}
+<section class="mb-6">
+  <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Enterprise Endpoint Log Monitoring &amp; Threat Detection</h1>
+  <p class="mt-2 text-slate-600 max-w-3xl">
+    Alerts, host risk scores and indicators of compromise read directly from the SIEM core database.
+    Brute-force and privilege escalation detections are listed separately below.
+  </p>
+</section>
+
+<div id="live" aria-live="polite">
+  {% include "_live.html" %}
+</div>
+
+<section id="report" class="mt-8 bg-white border border-slate-300 rounded-sm p-5">
+  <h2 class="text-lg font-semibold">Generate incident report</h2>
+  <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+    Produces a PDF built from the current database contents. Leave the fields empty to include all hosts and all records.
+  </p>
+  <form method="get" action="{{ url_for('report') }}" class="mt-4 grid gap-4 sm:grid-cols-3 items-end">
+    <div>
+      <label for="host" class="block text-sm font-medium mb-1">Host</label>
+      <select id="host" name="host" class="w-full border border-slate-400 rounded-sm px-3 py-2 bg-white text-sm">
+        <option value="">All hosts</option>
+        {% for h in report_hosts %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="hours" class="block text-sm font-medium mb-1">Time window (hours)</label>
+      <input id="hours" name="hours" type="number" min="1" max="8760" placeholder="All records"
+             class="w-full border border-slate-400 rounded-sm px-3 py-2 text-sm">
+    </div>
+    <div>
+      <button type="submit" class="w-full sm:w-auto bg-sky-800 hover:bg-sky-900 text-white text-sm font-medium px-5 py-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2">
+        Download PDF report
+      </button>
+    </div>
+  </form>
+</section>
+
+<script>
+  (function () {
+    var live = document.getElementById('live');
+    var interval = {{ refresh_seconds }} * 1000;
+    function refresh() {
+      if (document.hidden) return;
+      fetch('{{ url_for("live_partial") }}', { headers: { 'X-Requested-With': 'fetch' } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) { live.innerHTML = html; })
+        .catch(function () {
+          var s = document.getElementById('refresh-status');
+          if (s) s.textContent = 'Refresh failed. Retrying.';
+        });
+    }
+    setInterval(refresh, interval);
+  })();
+</script>
+{% endblock %}

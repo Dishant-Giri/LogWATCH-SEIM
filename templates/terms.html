@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Terms &amp; Conditions | LogWatch-SIEM{% endblock %}
+{% block content %}
+<article class="bg-white border border-slate-300 rounded-sm p-6 sm:p-8 max-w-3xl mx-auto leading-relaxed">
+  <h1 class="text-2xl font-semibold">Terms &amp; Conditions</h1>
+  <p class="text-sm text-slate-500 mt-1">Last updated: {{ legal_updated }}</p>
+
+  <p class="mt-5">These terms govern access to and use of the LogWatch-SIEM dashboard operated by {{ org }} (the "Operator"). By using the dashboard you agree to them.</p>
+
+  <h2 class="text-lg font-semibold mt-6">1. Authorised use</h2>
+  <p class="mt-2">The dashboard is provided for security monitoring and incident response. You may use it only if you have been authorised by the Operator, and only for legitimate security, compliance and operational purposes within the scope of that authorisation.</p>
+
+  <h2 class="text-lg font-semibold mt-6">2. Acceptable use</h2>
+  <p class="mt-2">You must not:</p>
+  <ul class="list-disc pl-6 mt-2 space-y-1">
+    <li>Attempt to bypass authentication or access controls, or access data you are not authorised to view.</li>
+    <li>Interfere with the availability or integrity of the dashboard or the underlying database.</li>
+    <li>Use data or reports from the dashboard to monitor, profile or harass individuals outside a legitimate security purpose.</li>
+    <li>Disclose reports or log data to unauthorised parties.</li>
+  </ul>
+
+  <h2 class="text-lg font-semibold mt-6">3. Data and reports</h2>
+  <p class="mt-2">Dashboard content and generated PDF reports reflect the state of the database at the moment they are produced. Detection results depend on the quality and completeness of ingested logs and on the configured detection rules. A missing alert does not prove that no malicious activity occurred, and an alert does not prove that it did. Findings should be verified before action is taken.</p>
+
+  <h2 class="text-lg font-semibold mt-6">4. Confidentiality</h2>
+  <p class="mt-2">Log data, alerts and reports may contain sensitive and personal information. You are responsible for handling downloaded reports in line with your organisation's data protection and retention requirements.</p>
+
+  <h2 class="text-lg font-semibold mt-6">5. Availability</h2>
+  <p class="mt-2">The dashboard is provided on an "as is" and "as available" basis. The Operator does not guarantee uninterrupted operation and may suspend or change the service for maintenance or security reasons.</p>
+
+  <h2 class="text-lg font-semibold mt-6">6. Limitation of liability</h2>
+  <p class="mt-2">To the extent permitted by law, the Operator is not liable for indirect or consequential loss, or for loss arising from reliance on dashboard content or reports, including undetected incidents. Nothing in these terms limits liability that cannot be limited by law.</p>
+
+  <h2 class="text-lg font-semibold mt-6">7. Suspension</h2>
+  <p class="mt-2">The Operator may suspend or remove access at any time where these terms are breached or where required to protect systems or data.</p>
+
+  <h2 class="text-lg font-semibold mt-6">8. Changes</h2>
+  <p class="mt-2">These terms may be updated. Continued use after an update means you accept the revised terms. The date above shows the latest revision.</p>
+
+  <h2 class="text-lg font-semibold mt-6">9. Governing law</h2>
+  <p class="mt-2">These terms are governed by the laws of the jurisdiction in which the Operator is established, unless mandatory local law requires otherwise.</p>
+
+  <h2 class="text-lg font-semibold mt-6">10. Contact</h2>
+  <p class="mt-2">Questions about these terms: <a class="text-sky-800 underline" href="mailto:{{ contact }}">{{ contact }}</a></p>
+  <p class="mt-4 text-sm text-slate-600">See also the <a class="text-sky-800 underline" href="{{ url_for('privacy') }}">Privacy Policy</a>.</p>
+</article>
+{% endblock %}
