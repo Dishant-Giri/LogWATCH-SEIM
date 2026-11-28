@@ -9,6 +9,36 @@
   </p>
 </section>
 
+<section id="scan" class="mb-6 bg-white border border-slate-300 rounded-sm p-5" aria-labelledby="scan-h">
+  <h2 id="scan-h" class="text-lg font-semibold">Scan Deployed Vercel / Web URL</h2>
+  <p class="text-sm text-slate-600 mt-1 max-w-3xl">
+    Paste a deployed project URL. Findings are written to the SIEM database and appear in the feed below.
+  </p>
+
+  {% if scan %}
+  <div class="mt-4 border rounded-sm p-3 text-sm {% if scan.ok %}border-emerald-300 bg-emerald-50 text-emerald-900{% else %}border-red-300 bg-red-50 text-red-900{% endif %}"
+       role="{% if scan.ok %}status{% else %}alert{% endif %}">
+    <span class="font-semibold">{% if scan.ok %}Scan complete.{% else %}Scan failed.{% endif %}</span>
+    {{ scan.message }}
+  </div>
+  {% endif %}
+
+  <form id="scan-form" method="post" action="{{ url_for('scan_url') }}" class="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] items-end">
+    <div>
+      <label for="scan-url" class="block text-sm font-medium mb-1">Project URL</label>
+      <input id="scan-url" name="url" type="text" inputmode="url" autocomplete="off" required maxlength="2048"
+             placeholder="https://your-project.vercel.app"
+             class="w-full border border-slate-400 rounded-sm px-3 py-2 text-sm font-mono">
+    </div>
+    <div>
+      <button id="scan-btn" type="submit"
+              class="w-full sm:w-auto bg-sky-800 hover:bg-sky-900 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium px-5 py-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2">
+        Scan URL
+      </button>
+    </div>
+  </form>
+</section>
+
 <div id="live" aria-live="polite">
   {% include "_live.html" %}
 </div>
@@ -54,6 +84,22 @@
         });
     }
     setInterval(refresh, interval);
+
+    // Scan form: block double submits while the request is in flight.
+    var form = document.getElementById('scan-form');
+    var btn = document.getElementById('scan-btn');
+    form.addEventListener('submit', function () {
+      btn.disabled = true;
+      btn.textContent = 'Scanning...';
+    });
+    // Restore the button if the page is shown again from the back/forward cache.
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted) { btn.disabled = false; btn.textContent = 'Scan URL'; }
+    });
+    // Drop the status query params so a reload does not repeat the banner.
+    if (location.search.indexOf('scan=') !== -1 && history.replaceState) {
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
   })();
 </script>
 {% endblock %}

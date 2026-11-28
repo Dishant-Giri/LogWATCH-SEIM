@@ -1,11 +1,14 @@
 """LogWatch-SIEM central server. Run: uvicorn main:app --host 0.0.0.0 --port 8000"""
 import threading
+import time
 from contextlib import asynccontextmanager
 from typing import Literal, Optional
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,6 +19,7 @@ from models import Alert, LogEntry, utcnow
 from risk import compute_risk_summary
 from schemas import AlertOut, IngestResult, LogIn, RiskSummary, parse_timestamp
 from security import require_api_key
+from web_scanner import TargetRejectedError, build_log_payloads, scan_url
 
 
 @asynccontextmanager
@@ -43,7 +47,17 @@ app.add_middleware(
 engine = DetectionEngine()
 _ingest_lock = threading.Lock()   # serialises detect+insert so concurrent agents can't create duplicate alerts
 
-# Every /api route requires the API key; there is no unauthenticated path to data.
+# Cooldown for URL scans (one scan per host every 30s)
+_SCAN_COOLDOWN_S = 30
+_recent_scans: dict[str, float] = {}
+_recent_scans_lock = threading.Lock()
+
+
+class ScanRequest(BaseModel):
+    url: str = Field(..., min_length=8, max_length=2048, examples=["https://my-app.vercel.app"])
+
+
+# Every /api route on this router requires the API key.
 api = APIRouter(prefix="/api", dependencies=[Depends(require_api_key)])
 
 
@@ -111,6 +125,59 @@ def risk_summary(db: Session = Depends(get_db)):
 
 
 app.include_router(api)
+
+
+@app.post("/api/scan-url")
+def scan_url_endpoint(req: ScanRequest, db: Session = Depends(get_db)):
+    host_hint = (urlsplit(req.url.strip()).hostname or "").lower()
+    now = time.monotonic()
+    with _recent_scans_lock:
+        if host_hint and now - _recent_scans.get(host_hint, 0.0) < _SCAN_COOLDOWN_S:
+            raise HTTPException(status_code=429, detail=f"'{host_hint}' was scanned recently; retry in a moment")
+        _recent_scans[host_hint] = now
+
+    try:
+        result = scan_url(req.url)
+    except TargetRejectedError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    # Use the target domain as agent_id so it appears in host risk lists and PDF reports
+    payloads = build_log_payloads(result, agent_id=result.host)
+    alerts_triggered = 0
+
+    with _ingest_lock:
+        try:
+            for raw in payloads:
+                payload = LogIn(**raw)
+                entry = LogEntry(
+                    agent_id=payload.agent_id,
+                    timestamp=parse_timestamp(payload.timestamp),
+                    event_id=payload.event_id,
+                    username=payload.username,
+                    source_ip=payload.source_ip,
+                    message=payload.message,
+                    severity=payload.severity.lower(),
+                    is_failed_login=is_failed_login(payload.event_id, payload.message),
+                )
+                db.add(entry)
+                db.flush()
+                alerts = engine.run(db, entry)
+                alerts_triggered += len(alerts)
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+
+    summary = compute_risk_summary(db)
+    host_risk = next((a.risk_score for a in summary.agents if a.agent_id == result.host), 0)
+
+    return {
+        "host": result.host,
+        "logs_ingested": len(payloads),
+        "alerts_triggered": alerts_triggered,
+        "risk_score": host_risk,
+        "status": "completed",
+    }
 
 
 @app.get("/health", include_in_schema=False)

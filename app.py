@@ -8,12 +8,15 @@ Environment variables:
   LOGWATCH_CONTACT     Contact email shown in legal pages
   DASHBOARD_USER/PASS  Optional HTTP Basic authentication
   REFRESH_SECONDS      Live feed refresh interval      (default: 10)
+  SIEM_API_URL         FastAPI scan service base URL   (default: http://127.0.0.1:8000)
 """
 import hmac
 import os
 from datetime import datetime, timezone
+from urllib.parse import urlparse
 
-from flask import Flask, Response, abort, redirect, render_template, request, send_from_directory, url_for
+import requests
+from flask import Flask, Response, abort, redirect, render_template, request, url_for
 
 import reporter
 from db import DB_PATH, SiemDB
@@ -24,6 +27,18 @@ ORG = os.environ.get("LOGWATCH_ORG", "the LogWatch-SIEM operator")
 CONTACT = os.environ.get("LOGWATCH_CONTACT", "security@localhost")
 REFRESH = max(3, int(os.environ.get("REFRESH_SECONDS", "10")))
 LEGAL_UPDATED = "November 9, 2026"
+
+SIEM_API_URL = os.environ.get("SIEM_API_URL", "http://127.0.0.1:8000").rstrip("/")
+SCAN_TIMEOUT = (3, 15)  # (connect, read) seconds, so worker threads cannot hang
+HTTP = requests.Session()  # reused connection pool for the scan service
+
+SCAN_MESSAGES = {
+    "empty": "Enter a URL to scan.",
+    "invalid": "Enter a valid http or https URL, for example https://your-project.vercel.app.",
+    "unreachable": "The scan service is not reachable. Confirm it is running and that SIEM_API_URL is correct.",
+    "timeout": "The scan service did not respond within 15 seconds. Try again.",
+    "server": "The scan service returned an error. Check its logs.",
+}
 
 
 @app.context_processor
@@ -81,14 +96,74 @@ def live_context():
                 "now": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")}
 
 
+def scan_banner():
+    """Build the feedback banner from the short status in the query string."""
+    status = request.args.get("scan")
+    if status == "ok":
+        target = (request.args.get("target") or "")[:253]
+        return {"ok": True,
+                "message": f"Scan complete for {target}. Results are included in the feed, "
+                           "host list and report host dropdown below."}
+    if status == "error":
+        reason = request.args.get("reason", "")
+        message = SCAN_MESSAGES.get(reason) or (request.args.get("detail") or "")[:160]
+        return {"ok": False, "message": message or "The scan could not be completed."}
+    return None
+
+
 @app.route("/")
 def dashboard():
-    return render_template("dashboard.html", **live_context())
+    return render_template("dashboard.html", scan=scan_banner(), **live_context())
 
 
 @app.route("/partials/live")
 def live_partial():
     return render_template("_live.html", **live_context())
+
+
+def _back(**params):
+    # 303 so the browser follows with GET and a reload never re-submits the scan
+    return redirect(url_for("dashboard", **params) + "#scan", code=303)
+
+
+def _api_detail(resp):
+    """Extract a short human-readable message from a FastAPI 400/422 body."""
+    try:
+        detail = resp.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    if isinstance(detail, list):
+        detail = "; ".join(str(i.get("msg", "")) for i in detail if isinstance(i, dict))
+    return (str(detail) if detail else "The scan service rejected the URL.")[:160]
+
+
+@app.route("/scan-url", methods=["POST"])
+def scan_url():
+    raw = (request.form.get("url") or "").strip()
+    if not raw:
+        return _back(scan="error", reason="empty")
+    if len(raw) > 2048:
+        return _back(scan="error", reason="invalid")
+    if "://" not in raw:
+        raw = "https://" + raw
+    parsed = urlparse(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return _back(scan="error", reason="invalid")
+
+    try:
+        resp = HTTP.post(f"{SIEM_API_URL}/api/scan-url", json={"url": raw}, timeout=SCAN_TIMEOUT)
+    except requests.exceptions.ConnectionError:  # includes connect timeouts
+        return _back(scan="error", reason="unreachable")
+    except requests.exceptions.Timeout:  # read timeout
+        return _back(scan="error", reason="timeout")
+    except requests.exceptions.RequestException:
+        return _back(scan="error", reason="server")
+
+    if resp.status_code in (400, 422):
+        return _back(scan="error", detail=_api_detail(resp))
+    if not resp.ok:
+        return _back(scan="error", reason="server")
+    return _back(scan="ok", target=parsed.hostname)
 
 
 @app.route("/report.pdf")
