@@ -1,105 +1,128 @@
-{% extends "base.html" %}
-{% block title %}Dashboard | LogWatch-SIEM{% endblock %}
-{% block content %}
-<section class="mb-6">
-  <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Enterprise Endpoint Log Monitoring &amp; Threat Detection</h1>
-  <p class="mt-2 text-slate-600 max-w-3xl">
-    Alerts, host risk scores and indicators of compromise read directly from the SIEM core database.
-    Brute-force and privilege escalation detections are listed separately below.
-  </p>
-</section>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogWatch-SIEM | Log Analysis and URL Security Auditing</title>
+<meta name="description" content="Browser-based log analysis and URL security auditing for students.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-logo" viewBox="0 0 32 32"><path d="M16 2l11 4v9c0 7-5 12-11 15C10 27 5 22 5 15V6z"/><path d="M11 13l4 3-4 3M17 20h5"/></symbol>
+</svg>
 
-<section id="scan" class="mb-6 bg-white border border-slate-300 rounded-sm p-5" aria-labelledby="scan-h">
-  <h2 id="scan-h" class="text-lg font-semibold">Scan Deployed Vercel / Web URL</h2>
-  <p class="text-sm text-slate-600 mt-1 max-w-3xl">
-    Paste a deployed project URL. Findings are written to the SIEM database and appear in the feed below.
-  </p>
-
-  {% if scan %}
-  <div class="mt-4 border rounded-sm p-3 text-sm {% if scan.ok %}border-emerald-300 bg-emerald-50 text-emerald-900{% else %}border-red-300 bg-red-50 text-red-900{% endif %}"
-       role="{% if scan.ok %}status{% else %}alert{% endif %}">
-    <span class="font-semibold">{% if scan.ok %}Scan complete.{% else %}Scan failed.{% endif %}</span>
-    {{ scan.message }}
+<header class="nav">
+  <a class="brand" href="#" data-view="workspace"><svg class="i logo"><use href="#i-logo"/></svg><span>LogWatch-SIEM</span></a>
+  <nav id="tabs" aria-label="Primary">
+    <button data-view="workspace" aria-current="page">Workspace</button>
+    <button data-view="auditor">URL Auditor</button>
+    <button data-view="lab">Attack Lab</button>
+    <button data-view="privacy">Privacy Policy</button>
+    <button data-view="terms">Terms &amp; Conditions</button>
+  </nav>
+  <div class="nav-r">
+    <span id="status" class="badge warn" role="status">Checking backend</span>
+    <button class="btn primary" id="openExport"><svg class="i"><use href="#i-down"/></svg>Export Lab PDF</button>
   </div>
-  {% endif %}
+</header>
 
-  <form id="scan-form" method="post" action="{{ url_for('scan_url') }}" class="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] items-end">
-    <div>
-      <label for="scan-url" class="block text-sm font-medium mb-1">Project URL</label>
-      <input id="scan-url" name="url" type="text" inputmode="url" autocomplete="off" required maxlength="2048"
-             placeholder="https://your-project.vercel.app"
-             class="w-full border border-slate-400 rounded-sm px-3 py-2 text-sm font-mono">
-    </div>
-    <div>
-      <button id="scan-btn" type="submit"
-              class="w-full sm:w-auto bg-sky-800 hover:bg-sky-900 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium px-5 py-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2">
-        Scan URL
-      </button>
-    </div>
-  </form>
-</section>
+<main id="v-main">
+  <section class="hero">
+    <h1>Browser-Based Log Analysis and URL Security Auditing for Students.</h1>
+    <p>Upload server logs, replay real attack datasets, or audit your web deployments for missing security headers without installing local agents.</p>
+  </section>
 
-<div id="live" aria-live="polite">
-  {% include "_live.html" %}
-</div>
-
-<section id="report" class="mt-8 bg-white border border-slate-300 rounded-sm p-5">
-  <h2 class="text-lg font-semibold">Generate incident report</h2>
-  <p class="text-sm text-slate-600 mt-1 max-w-3xl">
-    Produces a PDF built from the current database contents. Leave the fields empty to include all hosts and all records.
-  </p>
-  <form method="get" action="{{ url_for('report') }}" class="mt-4 grid gap-4 sm:grid-cols-3 items-end">
-    <div>
-      <label for="host" class="block text-sm font-medium mb-1">Host</label>
-      <select id="host" name="host" class="w-full border border-slate-400 rounded-sm px-3 py-2 bg-white text-sm">
-        <option value="">All hosts</option>
-        {% for h in report_hosts %}<option value="{{ h }}">{{ h }}</option>{% endfor %}
-      </select>
+  <section class="grid2">
+    <div class="card" id="lab">
+      <h2>Log Input</h2>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a log file">
+        <svg class="i big"><use href="#i-up"/></svg>
+        <strong>Drop a log file here or click to browse</strong>
+        <span class="muted">.log .txt .csv .json, up to 5 MB</span>
+        <input id="file" type="file" accept=".log,.txt,.csv,.json" hidden>
+      </div>
+      <p id="fileinfo" class="muted" aria-live="polite"></p>
+      <pre id="preview" class="preview" hidden></pre>
+      <button class="link" id="togglePaste" type="button">Paste raw logs instead</button>
+      <textarea id="paste" rows="6" spellcheck="false" placeholder="Paste log lines here" hidden></textarea>
+      <div class="row"><button class="btn primary" id="analyze"><svg class="i"><use href="#i-scan"/></svg>Analyze Logs</button><span id="astate" class="muted" aria-live="polite"></span></div>
+      <h3>Attack Lab Presets</h3>
+      <div class="presets" id="presets">
+        <button class="btn" data-p="ssh">SSH Brute Force</button>
+        <button class="btn" data-p="sqli">SQL Injection Probe</button>
+        <button class="btn" data-p="trav">Directory Traversal</button>
+        <button class="btn" data-p="clean">Clean Baseline Traffic</button>
+      </div>
     </div>
-    <div>
-      <label for="hours" class="block text-sm font-medium mb-1">Time window (hours)</label>
-      <input id="hours" name="hours" type="number" min="1" max="8760" placeholder="All records"
-             class="w-full border border-slate-400 rounded-sm px-3 py-2 text-sm">
-    </div>
-    <div>
-      <button type="submit" class="w-full sm:w-auto bg-sky-800 hover:bg-sky-900 text-white text-sm font-medium px-5 py-2 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2">
-        Download PDF report
-      </button>
-    </div>
-  </form>
-</section>
 
-<script>
-  (function () {
-    var live = document.getElementById('live');
-    var interval = {{ refresh_seconds }} * 1000;
-    function refresh() {
-      if (document.hidden) return;
-      fetch('{{ url_for("live_partial") }}', { headers: { 'X-Requested-With': 'fetch' } })
-        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then(function (html) { live.innerHTML = html; })
-        .catch(function () {
-          var s = document.getElementById('refresh-status');
-          if (s) s.textContent = 'Refresh failed. Retrying.';
-        });
-    }
-    setInterval(refresh, interval);
+    <div class="card" id="auditor">
+      <h2>Live URL Security Auditor</h2>
+      <form id="scanForm" class="row">
+        <label class="sr" for="url">Deployment URL</label>
+        <input id="url" type="url" required placeholder="https://my-app.vercel.app">
+        <button class="btn primary" type="submit">Audit URL</button>
+      </form>
+      <p class="muted">Works with Vercel, Render, GitHub Pages and public tunnels. Audit only sites you own or have permission to test.</p>
+      <p id="sstate" class="muted" aria-live="polite"></p>
+      <div id="scanOut" hidden>
+        <div class="kv"><span>Status code</span><b id="sCode">-</b></div>
+        <div class="kv"><span>Response latency</span><b id="sLat">-</b></div>
+        <h3>Security headers</h3><ul id="hdrs" class="checks"></ul>
+        <h3>Exposed paths</h3><ul id="paths" class="checks"></ul>
+      </div>
+    </div>
+  </section>
 
-    // Scan form: block double submits while the request is in flight.
-    var form = document.getElementById('scan-form');
-    var btn = document.getElementById('scan-btn');
-    form.addEventListener('submit', function () {
-      btn.disabled = true;
-      btn.textContent = 'Scanning...';
-    });
-    // Restore the button if the page is shown again from the back/forward cache.
-    window.addEventListener('pageshow', function (e) {
-      if (e.persisted) { btn.disabled = false; btn.textContent = 'Scan URL'; }
-    });
-    // Drop the status query params so a reload does not repeat the banner.
-    if (location.search.indexOf('scan=') !== -1 && history.replaceState) {
-      history.replaceState(null, '', location.pathname + location.hash);
-    }
-  })();
-</script>
-{% endblock %}
+  <section class="kpis" aria-label="Summary">
+    <div class="card kpi"><span>Total Events Parsed</span><b id="kTotal">0</b></div>
+    <div class="card kpi"><span>High-Severity Alerts</span><b id="kHigh">0</b></div>
+    <div class="card kpi"><span>Risk Score (0-100)</span><b id="kRisk">Awaiting Scan</b></div>
+    <div class="card kpi"><span>Top MITRE Technique</span><b id="kMitre">Awaiting Scan</b></div>
+  </section>
+
+  <section class="card">
+    <div class="row between"><h2>Event Log</h2><div class="row">
+      <label class="sr" for="fsev">Severity</label>
+      <select id="fsev"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option></select>
+      <label class="sr" for="fq">Search</label><input id="fq" placeholder="Filter by IP, type, MITRE ID">
+    </div></div>
+    <p id="src" class="muted"></p>
+    <div class="tw"><table>
+      <thead><tr><th>Timestamp</th><th>Source IP</th><th>Event Type</th><th>MITRE ID</th><th>Severity</th><th>Remediation Action</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="muted">No data yet. Run an analysis or audit a URL.</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+
+<main id="v-privacy" hidden class="doc"><h1>Privacy Policy</h1>
+<p>This interface sends the logs you submit and the URLs you audit to the LogWatch-SIEM backend for analysis. Submitted data may be stored by the backend to produce reports.</p>
+<p>The interface sets no cookies and loads no third-party analytics or fonts. Do not upload logs that contain real passwords, tokens, or personal data.</p>
+<p>Questions or deletion requests: open an issue on the GitHub repository linked in the footer.</p></main>
+<main id="v-terms" hidden class="doc"><h1>Terms &amp; Conditions</h1>
+<p>Audit only deployments you own or have written permission to test. Unauthorized scanning may be illegal in your jurisdiction.</p>
+<p>Results are black-box observations and can include false positives or miss issues. This tool is provided for education, as is, without warranty.</p></main>
+
+<dialog id="exportDlg"><form id="exportForm" method="dialog">
+  <h2>Export Lab PDF</h2>
+  <label>Student Name<input name="student_name" required maxlength="80"></label>
+  <label>Roll Number<input name="roll_number" required maxlength="30"></label>
+  <label>Course Code<input name="course_code" required maxlength="30"></label>
+  <p id="estate" class="muted" aria-live="polite"></p>
+  <div class="row end"><button class="btn" type="button" id="cancelExport">Cancel</button><button class="btn primary" type="submit">Download PDF</button></div>
+</form></dialog>
+
+<footer>
+  <a href="https://logwatch-seim.vercel.app">logwatch-seim.vercel.app</a>
+  <a href="#" data-view="privacy">Privacy Policy</a>
+  <a href="#" data-view="terms">Terms &amp; Conditions</a>
+  <a href="https://github.com/Dishant-Giri/LogWATCH-SEIM">GitHub repository</a>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
