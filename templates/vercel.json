@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "app.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "templates/*.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "templates/*.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "static/*.svg",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "templates/*.html",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*\\.(css|js|svg|png|ico|html))",
+      "dest": "/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "app.py"
+    }
+  ]
+}
